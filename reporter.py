@@ -229,8 +229,45 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
         s.append(f"- {bullet}")
     s += ["", "---", ""]
 
-    # ── 3. Narrative & Positioning ────────────────────────────────────────────
-    s += ["## 3. Narrative & Positioning", ""]
+    # ── 3. Growth Story ───────────────────────────────────────────────────────
+    g = analysis.get("growth_story", {})
+    s += ["## 3. Growth Story", ""]
+    if g.get("current_scale_summary"):
+        s.append(f"> {g['current_scale_summary']}")
+        s.append("")
+    for bullet in g.get("growth_story", []):
+        # Bold the date prefix (anything before " — ")
+        if " — " in bullet:
+            date_part, rest = bullet.split(" — ", 1)
+            s.append(f"- **{date_part}** — {rest}")
+        else:
+            s.append(f"- {bullet}")
+    s.append("")
+    drivers = g.get("key_growth_drivers", [])
+    if drivers:
+        s.append("**Key Growth Drivers:**")
+        for d in drivers:
+            s.append(f"- {d}")
+        s.append("")
+    inflections = g.get("inflection_points", [])
+    if inflections:
+        s += ["**Inflection Points:**", "", "| Event | Date | Impact | Lesson |", "|---|---|---|---|"]
+        for ip in inflections:
+            ev  = str(ip.get("event", "")).replace("|", "\\|")
+            dt  = str(ip.get("approx_date", "")).replace("|", "\\|")
+            imp = str(ip.get("impact", "")).replace("|", "\\|")
+            les = str(ip.get("lesson", "")).replace("|", "\\|")
+            s.append(f"| {ev} | {dt} | {imp} | {les} |")
+        s.append("")
+    replicable = g.get("replicable_moves", [])
+    if replicable:
+        s.append("**Replicable Moves:**")
+        for rm in replicable:
+            s.append(f"- {rm}")
+    s += ["", "---", ""]
+
+    # ── 4. Narrative & Positioning ────────────────────────────────────────────
+    s += ["## 4. Narrative & Positioning", ""]
     s += [
         "| Field | Value |",
         "|---|---|",
@@ -257,8 +294,8 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
             s.append(f"- {g}")
     s += ["", "---", ""]
 
-    # ── 4. Financial & Protocol Metrics ───────────────────────────────────────
-    s += ["## 4. Financial & Protocol Metrics", ""]
+    # ── 5. Financial & Protocol Metrics ───────────────────────────────────────
+    s += ["## 5. Financial & Protocol Metrics", ""]
     tvl_str = research.tvl + (f"  ({research.tvl_trend})" if research.tvl_trend else "")
     s += [
         "| Metric | Value |",
@@ -283,8 +320,8 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
             s.append(f"- {fl}")
     s += ["", "---", ""]
 
-    # ── 5. Community Stats ────────────────────────────────────────────────────
-    s += ["## 5. Community Stats", ""]
+    # ── 6. Community Stats ────────────────────────────────────────────────────
+    s += ["## 6. Community Stats", ""]
     cats = ", ".join(research.coingecko_categories) if research.coingecko_categories else "N/A"
     s += [
         "| Platform | Count |",
@@ -308,8 +345,8 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
             s.append(f"- {sig}")
     s += ["", "---", ""]
 
-    # ── 6. Social Footprint ───────────────────────────────────────────────────
-    s += ["## 6. Social Footprint", ""]
+    # ── 7. Social Footprint ───────────────────────────────────────────────────
+    s += ["## 7. Social Footprint", ""]
     s += [
         "| Metric | Value |",
         "|---|---|",
@@ -322,8 +359,8 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
         "",
     ]
 
-    # ── 7. GitHub & Product Activity ──────────────────────────────────────────
-    s += ["## 7. GitHub & Product Activity", ""]
+    # ── 8. GitHub & Product Activity ──────────────────────────────────────────
+    s += ["## 8. GitHub & Product Activity", ""]
     s += [
         "| Metric | Value |",
         "|---|---|",
@@ -337,8 +374,8 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
         "",
     ]
 
-    # ── 8. Recent Activity ────────────────────────────────────────────────────
-    s += ["## 8. Recent Activity — 30 Days", ""]
+    # ── 9. Recent Activity ────────────────────────────────────────────────────
+    s += ["## 9. Recent Activity — 30 Days", ""]
     s.append("### General News")
     for item in (research.news_general or [])[:10]:
         s.append(f"- {item}")
@@ -353,8 +390,8 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
         s.append(f"- {item}")
     s += ["", "---", ""]
 
-    # ── 9. KOL & Influencer Relationships ─────────────────────────────────────
-    s += ["## 9. KOL & Influencer Relationships", ""]
+    # ── 10. KOL & Influencer Relationships ────────────────────────────────────
+    s += ["## 10. KOL & Influencer Relationships", ""]
     kols = c.get("kol_relationships", [])
     if kols:
         for kol in kols:
@@ -363,8 +400,8 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
         s.append("*No KOL relationships identified from available data.*")
     s += ["", "---", ""]
 
-    # ── 10. Competitive Vulnerabilities ───────────────────────────────────────
-    s += ["## 10. Competitive Vulnerabilities", ""]
+    # ── 11. Competitive Vulnerabilities ───────────────────────────────────────
+    s += ["## 11. Competitive Vulnerabilities", ""]
     vulns = v.get("biggest_vulnerabilities", [])
     if vulns:
         s += ["| Vulnerability | Evidence | How to Exploit |", "|---|---|---|"]
@@ -387,8 +424,8 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
             s.append(f"- {r}")
     s += ["", "---", ""]
 
-    # ── 11. How to Position Against Them ──────────────────────────────────────
-    s += ["## 11. How to Position Against Them", ""]
+    # ── 12. How to Position Against Them ──────────────────────────────────────
+    s += ["## 12. How to Position Against Them", ""]
     pos = v.get("how_to_position_against_them", {})
     if isinstance(pos, dict):
         s += ["| Angle | Strategy |", "|---|---|"]
@@ -403,8 +440,8 @@ def format_report(competitor_name: str, analysis: dict, research: CompetitorRese
             s.append(f"- {cm}")
     s += ["", "---", ""]
 
-    # ── 12. Verification & Confidence ─────────────────────────────────────────
-    s += ["## 12. Verification & Confidence", ""]
+    # ── 13. Verification & Confidence ─────────────────────────────────────────
+    s += ["## 13. Verification & Confidence", ""]
     s.append(f"> {c_emoji} **Confidence: {confidence}** — {e.get('confidence_rationale', '')}")
     s.append("")
     checks = e.get("priority_checks", [])
@@ -495,8 +532,59 @@ def _build_single_docx(
         p.add_run(str(bullet)).font.size = Pt(10)
     doc.add_page_break()
 
-    # ── 3. Narrative & Positioning ────────────────────────────────────────────
-    h1("3. Narrative & Positioning")
+    # ── 3. Growth Story ───────────────────────────────────────────────────────
+    g = analysis.get("growth_story", {})
+    h1("3. Growth Story")
+    if g.get("current_scale_summary"):
+        p = doc.add_paragraph(); _tight(p, 6)
+        r = p.add_run(g["current_scale_summary"]); r.italic = True; r.font.size = Pt(10)
+        r.font.color.rgb = RGBColor(0x2c, 0x3e, 0x50)
+
+    # Timeline bullets — bold the date prefix
+    for bullet in g.get("growth_story", []):
+        p = doc.add_paragraph(); _tight(p, 3)
+        if " — " in bullet:
+            date_part, rest = bullet.split(" — ", 1)
+            dr = p.add_run(f"{date_part}  —  "); dr.bold = True; dr.font.size = Pt(10)
+            dr.font.color.rgb = RGBColor(0x4a, 0x90, 0xd9)
+            rr = p.add_run(rest); rr.font.size = Pt(10)
+        else:
+            rr = p.add_run(f"• {bullet}"); rr.font.size = Pt(10)
+
+    drivers = g.get("key_growth_drivers", [])
+    if drivers:
+        h2("Key Growth Drivers")
+        for d in drivers:
+            p = doc.add_paragraph(style="List Bullet"); _tight(p, 2)
+            p.add_run(str(d)).font.size = Pt(9)
+
+    inflections = g.get("inflection_points", [])
+    if inflections:
+        h2("Inflection Points")
+        table = doc.add_table(rows=1, cols=4); table.style = "Table Grid"
+        hdr = table.rows[0].cells
+        for i, col in enumerate(["Event", "Date", "Impact", "Lesson"]):
+            hdr[i].text = col
+            ttc(hdr[i], font_size=8, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF), bg="2c3e50")
+        for ip in inflections:
+            rc = table.add_row().cells
+            rc[0].text = str(ip.get("event", ""))
+            rc[1].text = str(ip.get("approx_date", ""))
+            rc[2].text = str(ip.get("impact", ""))
+            rc[3].text = str(ip.get("lesson", ""))
+            for cell in rc: ttc(cell, font_size=8)
+
+    replicable = g.get("replicable_moves", [])
+    if replicable:
+        h2("Replicable Moves")
+        for rm in replicable:
+            p = doc.add_paragraph(style="List Bullet"); _tight(p, 3)
+            r = p.add_run(str(rm)); r.font.size = Pt(9)
+            r.font.color.rgb = RGBColor(0x27, 0xAE, 0x60)
+    doc.add_page_break()
+
+    # ── 4. Narrative & Positioning ────────────────────────────────────────────
+    h1("4. Narrative & Positioning")
     narr_rows = [
         ("Tagline", n.get("tagline", "N/A")),
         ("Archetype", n.get("narrative_archetype", "N/A")),
@@ -522,8 +610,8 @@ def _build_single_docx(
             p.add_run(str(g)).font.size = Pt(9)
     doc.add_page_break()
 
-    # ── 4. Financial ──────────────────────────────────────────────────────────
-    h1("4. Financial & Protocol Metrics")
+    # ── 5. Financial ──────────────────────────────────────────────────────────
+    h1("5. Financial & Protocol Metrics")
     tvl_str = research.tvl + (f"  ({research.tvl_trend})" if research.tvl_trend else "")
     two_col_table([
         ("TVL", tvl_str), ("Daily Fees", research.daily_fees),
@@ -544,8 +632,8 @@ def _build_single_docx(
         p = doc.add_paragraph(style="List Bullet"); _tight(p, 2)
         r = p.add_run(str(fl)); r.font.size = Pt(9); r.font.color.rgb = THREAT_RGB["HIGH"]
 
-    # ── 5. Community Stats ────────────────────────────────────────────────────
-    h1("5. Community Stats")
+    # ── 6. Community Stats ────────────────────────────────────────────────────
+    h1("6. Community Stats")
     cats = ", ".join(research.coingecko_categories) if research.coingecko_categories else "N/A"
     two_col_table([
         ("Twitter Followers", research.twitter_followers),
@@ -569,8 +657,8 @@ def _build_single_docx(
             p = doc.add_paragraph(style="List Bullet"); _tight(p, 2)
             p.add_run(str(sig)).font.size = Pt(9)
 
-    # ── 6. Social Footprint ───────────────────────────────────────────────────
-    h1("6. Social Footprint")
+    # ── 7. Social Footprint ───────────────────────────────────────────────────
+    h1("7. Social Footprint")
     two_col_table([
         ("Social Volume (24h)", research.social_volume),
         ("Social Sentiment", research.social_sentiment),
@@ -578,8 +666,8 @@ def _build_single_docx(
         ("Volume Trend", c.get("social_volume_trend", "N/A")),
     ], label_bg="d5f5e3")
 
-    # ── 7. GitHub ─────────────────────────────────────────────────────────────
-    h1("7. GitHub & Product Activity")
+    # ── 8. GitHub ─────────────────────────────────────────────────────────────
+    h1("8. GitHub & Product Activity")
     two_col_table([
         ("Stars", research.github_stars), ("Forks", research.github_forks),
         ("Open Issues", research.github_open_issues),
@@ -588,8 +676,8 @@ def _build_single_docx(
     ], label_bg="f5f5f5")
     doc.add_page_break()
 
-    # ── 8. Recent Activity ────────────────────────────────────────────────────
-    h1("8. Recent Activity — 30 Days")
+    # ── 9. Recent Activity ────────────────────────────────────────────────────
+    h1("9. Recent Activity — 30 Days")
     for section_label, items in [
         ("General News", (research.news_general or [])[:10]),
         ("Funding", research.news_funding or []),
@@ -605,8 +693,8 @@ def _build_single_docx(
             body("(none found)", space_after=3)
     doc.add_page_break()
 
-    # ── 9. KOL Relationships ──────────────────────────────────────────────────
-    h1("9. KOL & Influencer Relationships")
+    # ── 10. KOL Relationships ─────────────────────────────────────────────────
+    h1("10. KOL & Influencer Relationships")
     kols = c.get("kol_relationships", [])
     if kols:
         for kol in kols:
@@ -615,8 +703,8 @@ def _build_single_docx(
     else:
         body("No KOL relationships identified from available data.", space_after=4)
 
-    # ── 10. Vulnerabilities ───────────────────────────────────────────────────
-    h1("10. Competitive Vulnerabilities")
+    # ── 11. Vulnerabilities ───────────────────────────────────────────────────
+    h1("11. Competitive Vulnerabilities")
     vulns = v.get("biggest_vulnerabilities", [])
     narr_weak = v.get("narrative_weaknesses", [])
     fin_risks = v.get("financial_risks", [])
@@ -643,8 +731,8 @@ def _build_single_docx(
         p = doc.add_paragraph(style="List Bullet"); _tight(p, 2)
         p.add_run(str(fl)).font.size = Pt(9)
 
-    # ── 11. Positioning ───────────────────────────────────────────────────────
-    h1("11. How to Position Against Them")
+    # ── 12. Positioning ───────────────────────────────────────────────────────
+    h1("12. How to Position Against Them")
     pos = v.get("how_to_position_against_them", {})
     if isinstance(pos, dict) and any(pos.get(k) for k in ("head_on", "flanking", "reframing")):
         table = doc.add_table(rows=3, cols=2); table.style = "Table Grid"
@@ -661,8 +749,8 @@ def _build_single_docx(
         p = doc.add_paragraph(style="List Bullet"); _tight(p, 3)
         p.add_run(str(cm)).font.size = Pt(10)
 
-    # ── 12. Verification ─────────────────────────────────────────────────────
-    h1("12. Verification & Confidence")
+    # ── 13. Verification ─────────────────────────────────────────────────────
+    h1("13. Verification & Confidence")
     cp = doc.add_paragraph(); _tight(cp, 4)
     cr = cp.add_run(f"Overall Confidence: {confidence}")
     cr.bold = True; cr.font.size = Pt(12); cr.font.color.rgb = c_rgb

@@ -32,10 +32,11 @@ def _parse_json(raw: str) -> dict:
 
 
 def _format_research(r: CompetitorResearch) -> str:
-    general_news = "\n".join(f"  - {n}" for n in r.news_general[:20]) or "  (none)"
-    funding_news = "\n".join(f"  - {n}" for n in r.news_funding) or "  (none)"
-    hiring_news  = "\n".join(f"  - {n}" for n in r.news_hiring)  or "  (none)"
-    kol_news     = "\n".join(f"  - {n}" for n in r.news_kol)     or "  (none)"
+    general_news   = "\n".join(f"  - {n}" for n in r.news_general[:20]) or "  (none)"
+    funding_news   = "\n".join(f"  - {n}" for n in r.news_funding)       or "  (none)"
+    hiring_news    = "\n".join(f"  - {n}" for n in r.news_hiring)        or "  (none)"
+    kol_news       = "\n".join(f"  - {n}" for n in r.news_kol)           or "  (none)"
+    milestone_news = "\n".join(f"  - {n}" for n in r.news_milestones)    or "  (none)"
     categories   = ", ".join(r.coingecko_categories) if r.coingecko_categories else "N/A"
     tvl_line = r.tvl + (f"  |  30d trend: {r.tvl_trend}" if r.tvl_trend else "")
 
@@ -82,6 +83,9 @@ GITHUB / DEVELOPER:
 GENERAL NEWS (last 20):
 {general_news}
 
+HISTORY / MILESTONE NEWS (launches, partnerships, growth events):
+{milestone_news}
+
 FUNDING NEWS:
 {funding_news}
 
@@ -93,7 +97,61 @@ KOL / INFLUENCER NEWS:
 """
 
 
-# ── 5-call chain ─────────────────────────────────────────────────────────────
+# ── 6-call chain ─────────────────────────────────────────────────────────────
+
+def _call_growth_story(research_text: str) -> dict:
+    prompt = f"""You are a Web3 competitive intelligence analyst. Your job is to reverse-engineer
+how this protocol grew from zero to where it is today.
+
+Use every signal available: token launch date, current TVL/market cap/followers,
+news about fundraising, partnerships, milestones, product launches, and community growth.
+Where data is missing, infer reasonably and mark inferred points with (est.).
+Be specific — name actual events, approximate dates, and real numbers where available.
+
+--- RESEARCH ---
+{research_text}
+--- END ---
+
+Return EXACTLY this JSON:
+{{
+  "founded_approx": "year or 'unknown'",
+  "current_scale_summary": "one sentence — where they stand today with 2-3 key metrics",
+  "growth_story": [
+    "YYYY — founding / origin event with context",
+    "YYYY — first major product or liquidity milestone",
+    "YYYY — inflection point: funding, token launch, partnership, or viral moment",
+    "YYYY — next significant shift (growth, pivot, setback, or expansion)",
+    "YYYY/present — current state and trajectory"
+  ],
+  "key_growth_drivers": [
+    "specific mechanism or strategy that drove early adoption",
+    "what sustained growth past the initial burst",
+    "community or ecosystem move that differentiated them"
+  ],
+  "inflection_points": [
+    {{
+      "event": "the specific event",
+      "approx_date": "YYYY or YYYY-MM",
+      "impact": "concrete outcome — TVL jump, follower spike, volume surge, etc.",
+      "lesson": "replicable insight from this event"
+    }}
+  ],
+  "what_worked": [
+    "growth strategy 1 — specific and verifiable",
+    "growth strategy 2"
+  ],
+  "what_failed_or_pivoted": [
+    "failed experiment or forced pivot with context"
+  ],
+  "replicable_moves": [
+    "the single most copyable growth move — specific and actionable",
+    "second replicable move"
+  ]
+}}
+
+growth_story must have 4-6 bullet points in chronological order. Return ONLY the JSON."""
+    return _parse_json(_llm(prompt, temperature=0.3, max_tokens=2000))
+
 
 def _call1_narrative(research_text: str) -> dict:
     prompt = f"""You are a Web3 competitive intelligence analyst specialising in narrative and brand strategy.
@@ -389,23 +447,39 @@ Reference competitor names. Be specific and opinionated. Return ONLY the JSON.""
 def analyze(competitor: CompetitorResearch, your_project: str = "") -> dict:
     research_text = _format_research(competitor)
 
-    print("    Step 1/5 — Narrative & messaging...", end="       ", flush=True)
+    print("    Step 1/6 — Narrative & messaging...", end="       ", flush=True)
     call1 = _call1_narrative(research_text)
     print("✓")
 
-    print("    Step 2/5 — Financial & protocol health...", end="  ", flush=True)
+    print("    Step 2/6 — Growth story & history...", end="       ", flush=True)
+    try:
+        call_growth = _call_growth_story(research_text)
+    except Exception as ex:
+        call_growth = {
+            "founded_approx": "unknown",
+            "current_scale_summary": f"Growth story unavailable: {ex}",
+            "growth_story": [],
+            "key_growth_drivers": [],
+            "inflection_points": [],
+            "what_worked": [],
+            "what_failed_or_pivoted": [],
+            "replicable_moves": [],
+        }
+    print("✓")
+
+    print("    Step 3/6 — Financial & protocol health...", end="  ", flush=True)
     call2 = _call2_financial(research_text)
     print("✓")
 
-    print("    Step 3/5 — Community & social...", end="          ", flush=True)
+    print("    Step 4/6 — Community & social...", end="          ", flush=True)
     call3 = _call3_community(research_text)
     print("✓")
 
-    print("    Step 4/5 — Vulnerabilities & angles...", end="     ", flush=True)
+    print("    Step 5/6 — Vulnerabilities & angles...", end="     ", flush=True)
     call4 = _call4_vulnerabilities(research_text, call1, call2, call3, your_project)
     print("✓")
 
-    print("    Step 5/5 — Executive brief & verify...", end="     ", flush=True)
+    print("    Step 6/6 — Executive brief & verify...", end="     ", flush=True)
     try:
         call5 = _call5_executive(research_text, call1, call2, call3, call4)
     except Exception as ex:
@@ -414,7 +488,7 @@ def analyze(competitor: CompetitorResearch, your_project: str = "") -> dict:
             "threat_level": "medium",
             "threat_rationale": "Could not complete executive summary.",
             "overall_confidence": "low",
-            "confidence_rationale": f"Call 5 failed: {ex}",
+            "confidence_rationale": f"Call 6 failed: {ex}",
             "uncertain_claims": [],
             "data_gaps": [],
             "priority_checks": [],
@@ -423,6 +497,7 @@ def analyze(competitor: CompetitorResearch, your_project: str = "") -> dict:
 
     return {
         "narrative": call1,
+        "growth_story": call_growth,
         "financial": call2,
         "community": call3,
         "vulnerabilities": call4,

@@ -30,6 +30,7 @@ class CompetitorResearch:
     news_funding: list[str] = field(default_factory=list)
     news_hiring: list[str] = field(default_factory=list)
     news_kol: list[str] = field(default_factory=list)
+    news_milestones: list[str] = field(default_factory=list)
     tvl: str = "N/A"
     tvl_trend: str = ""
     daily_fees: str = "N/A"
@@ -528,9 +529,11 @@ def research_competitor(name: str, website_url: str = "", user_context: str = ""
     result.social_volume, result.social_sentiment, result.galaxy_score = fetch_lunarcrush(coin_symbol)
     print(f"LunarCrush: galaxy score {result.galaxy_score} {'✓' if result.galaxy_score != 'N/A' else '⚠'}")
 
-    # Targeted news (funding, hiring, KOL)
+    # Targeted news (funding, hiring, KOL, milestones/history)
     result.news_funding = fetch_news_targeted(name, "crypto raised funding investors")
     result.news_hiring = fetch_news_targeted(name, "crypto hiring jobs")
     result.news_kol = fetch_news_targeted(name, "crypto influencer partnership")
+    result.news_milestones = fetch_news_targeted(name, "crypto launch history milestone growth", max_items=12)
+    print(f"  history news ({len(result.news_milestones)}) {'✓' if result.news_milestones else '⚠'}")
 
     return result
